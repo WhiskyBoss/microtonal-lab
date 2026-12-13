@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<atem:parameter name="html">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微分音實驗室 Microtonal Lab｜EDO 與純律</title>
+<style>
+:root{--bg:#0b1618;--panel:#122226;--panel2:#183036;--ink:#e6f2f0;--muted:#93b3ae;--accent:#2fd4c4;--accent2:#e8b93e;--bad:#e5484d;--line:#23414a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
+header{padding:20px 16px 8px;text-align:center}
+h1{margin:0;font-size:1.55rem}
+h1 .en{display:block;font-size:.78rem;color:var(--accent);letter-spacing:.26em;text-transform:uppercase;margin-top:4px}
+.sub{color:var(--muted);font-size:.92rem;max-width:760px;margin:8px auto 0}
+main{max-width:940px;margin:0 auto;padding:12px 12px 28px;display:grid;gap:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{margin:0 0 10px;font-size:1.05rem;color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:9px}
+.lab{font-size:.85rem;color:var(--muted);min-width:58px}
+button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:.92rem;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#03211d;font-weight:700;border-color:var(--accent)}
+.deggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:10px 0}
+.degbtn{padding:8px 4px;font-size:.8rem;line-height:1.35;text-align:center}
+.degbtn b{display:block;font-size:.95rem}
+.degbtn.major{border-color:var(--accent2);color:var(--accent2)}
+.degbtn.playing{background:var(--accent);color:#03211d}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.errbar{position:relative;height:14px;background:#0d1b1f;border-radius:4px;min-width:110px}
+.errbar .zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+.errbar .fill{position:absolute;top:3px;height:8px;border-radius:3px;background:var(--accent)}
+.errbar .fill.neg{background:var(--accent2)}
+.chart{display:grid;gap:12px;margin-top:6px}
+.chartrow .ct{font-size:.88rem;color:var(--muted);margin-bottom:4px}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.barcol{text-align:center;font-size:.72rem;color:var(--muted)}
+.track{position:relative;height:74px;background:#0d1b1f;border-radius:6px;margin-bottom:3px}
+.track .zero{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--muted)}
+.track .bar{position:absolute;left:32%;width:36%;border-radius:3px;background:var(--accent)}
+.track .bar.neg{background:var(--accent2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0 0 4px;font-size:1.02rem}
+.card .big{font-size:1.35rem;color:var(--accent);font-weight:800}
+.card p{font-size:.88rem;color:var(--muted);margin:6px 0}
+.note-txt{font-size:.9rem;color:var(--muted)}
+.msg{color:var(--accent2);font-size:.88rem;min-height:1.2em}
+code{background:#0d1b1f;padding:1px 6px;border-radius:5px;color:var(--accent)}
+footer{max-width:940px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.82rem}
+input[type=range]{accent-color:var(--accent)}
+@media(max-width:560px){h1{font-size:1.28rem}.deggrid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>微分音實驗室<span class="en">Microtonal Lab — EDO &amp; Just Intonation</span></h1>
+  <p class="sub">比較 <strong>12／19／22／31 平均律（EDO）</strong>與<strong>純律（Just Intonation）</strong>：每一音級的音分（cents）、與純律音程的偏差、音差（comma）的由來，並可直接聆聽精確頻率的音高與拍頻。</p>
+</header>
+<main>
+  <section>
+    <h2>律制與音級</h2>
+    <div class="row"><span class="lab">律制</span><span id="systems"></span></div>
+    <div class="row">
+      <span class="lab">基準頻率</span>
+      <input type="range" id="baseFreq" min="196" max="440" step="0.01" value="261.63">
+      <span id="baseVal">261.63 Hz（約 C4）</span>
+      <button id="playScale">▶ 播放音階</button>
+    </div>
+    <p class="note-txt" id="sysDesc"></p>
+    <div class="deggrid" id="degGrid"></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>音級</th><th>音分 cents</th><th>頻率比</th><th>頻率 Hz</th><th>與 12 平均律最近半音偏差</th></tr></thead>
+      <tbody id="degBody"></tbody>
+    </table></div>
+    <p class="msg" id="audioMsg"></p>
+  </section>
+
+  <section>
+    <h2>音程比較：各律制逼近純律的程度</h2>
+    <div class="row"><span class="lab">音程</span><span id="intervals"></span></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>律制</th><th>步數</th><th>音分</th><th>偏差（音分）</th><th style="text-align:left">偏差圖（±25 音分）</th><th></th></tr></thead>
+      <tbody id="cmpBody"></tbody>
+    </table></div>
+    <div class="row" style="margin-top:10px">
+      <button id="playJI">▶ 純律音程</button>
+      <span class="note-txt">或點各列的「聆聽」；「同時」會把該律制與純律的音高同時播放，偏差越大拍頻（beating）越明顯。</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>大調音階偏差圖（相對純律，單位：音分）</h2>
+    <p class="note-txt">每個律制取最接近純律大調音級（9/8、5/4、4/3、3/2、5/3、15/8）的步數，長條為偏差：向上（青）為偏高、向下（黃）為偏低。31 平均律的大三度幾乎完美；22 平均律的五度明顯偏高；12 平均律則是全面妥協。</p>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section>
+    <h2>音差 Commas：為什麼律制需要妥協？</h2>
+    <p class="note-txt">音程以頻率比定義，音分 <code>cents = 1200 × log₂(頻率比)</code>。純五度 3/2 疊加與八度 2/1 永遠對不齊，差值就是音差——所有律制本質上都是「如何分配音差」的選擇。</p>
+    <div class="cards" id="commaCards"></div>
+  </section>
+
+  <section>
+    <h2>理論筆記</h2>
+    <p class="note-txt">
+      <strong>12-EDO</strong>把八度等分 12 份（每半音 100 音分），五度僅低 1.96 音分，但大三度高了 13.69 音分。<strong>19-EDO</strong>（每步約 63.16 音分）接近中全音律，小三度與大六度出色。<strong>22-EDO</strong>（每步約 54.55 音分）五度偏高約 7.14 音分，屬「超畢氏」色彩。<strong>31-EDO</strong>（每步約 38.71 音分，惠更斯推廣）幾乎完美重現中全音律，大三度偏差不到 1 音分。<strong>純律</strong>直接使用整數比（5-limit 為主），和聲最純淨，但轉調時音高必須改變。<br>
+      簡化說明：純律表採 5-limit 常用比值（另含 7/4 諧音七度供比較）；EDO 音級不指定音名拼寫（19/22/31 律的音名系統各有慣例）；播放為合成正弦音色，拍頻效果以耳機聆聽最清楚。
+    </p>
+  </section>
+</main>
+<footer>
+  <p>免責聲明：本網站僅供音樂教育與學習用途，音分與頻率皆依公式即時計算；實際樂器調音受溫度、弦長與演奏法影響。所有運算與合成音訊皆在本機瀏覽器進行，不上傳任何資料。</p>
+</footer>
+<script>
+(function(){
+'use strict';
+/* ---------- math core ---------- */
+function cents(ratio){return 1200*Math.log2(ratio);}
+function ratioFromCents(c){return Math.pow(2,c/1200);}
+function edoStep(n){return 1200/n;}
+function edoCents(n,k){return k*1200/n;}
+function freqForCents(base,c){return base*Math.pow(2,c/1200);}
+function bestApprox(edo,num,den){
+  var target=cents(num/den);
+  var steps=Math.round(target/edoStep(edo));
+  var c=edoCents(edo,steps);
+  return {steps:steps,cents:c,error:c-target,targetCents:target};
+}
+var JI_INTERVALS=[
+ {name:'小二度',ratio:[16,15]},{name:'大二度',ratio:[9,8]},{name:'小三度',ratio:[6,5]},
+ {name:'大三度',ratio:[5,4]},{name:'完全四度',ratio:[4,3]},{name:'三全音',ratio:[45,32]},
+ {name:'完全五度',ratio:[3,2]},{name:'小六度',ratio:[8,5]},{name:'大六度',ratio:[5,3]},
+ {name:'諧音七度',ratio:[7,4]},{name:'小七度',ratio:[9,5]},{name:'大七度',ratio:[15,8]},
+ {name:'完全八度',ratio:[2,1]}
+];
+var JI_MAJOR=[
+ {name:'主音 1',ratio:[1,1]},{name:'上主音 2',ratio:[9,8]},{name:'中音 3',ratio:[5,4]},
+ {name:'下屬音 4',ratio:[4,3]},{name:'屬音 5',ratio:[3,2]},{name:'下中音 6',ratio:[5,3]},
+ {name:'導音 7',ratio:[15,8]},{name:'高八度 8',ratio:[2,1]}
+];
+var JI_CHROMATIC=[
+ [1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[9,5],[15,8],[2,1]
+].map(function(r,i){return{name:'半音級 '+i,ratio:r};});
+var COMMAS=[
+ {name:'畢氏音差',en:'Pythagorean comma',ratio:[531441,524288],
+  explain:'十二個純五度 (3/2)¹² 疊加後，比七個八度 2⁷ 高出這個音差。畢氏律因此無法閉合，必須把音差塞進某一個「狼音五度」。'},
+ {name:'協和音差（狄迪莫斯音差）',en:'Syntonic comma',ratio:[81,80],
+  explain:'四個純五度 (3/2)⁴ 除以兩個八度得到畢氏大三度 81/64，比純大三度 5/4 高出 81/80。中全音律與 31 平均律正是把這個音差平均分配到五度上。'},
+ {name:'裂音差',en:'Schisma',ratio:[32805,32768],
+  explain:'畢氏音差與協和音差之差，僅約 1.95 音分——12 平均律的五度偏差（−1.96 音分）恰好約等於一個裂音差。'},
+ {name:'七限音差',en:'Septimal comma',ratio:[64,63],
+  explain:'諧音七度 7/4 與畢氏小七度 16/9 之差。涉及第 7 諧音的律制（如 22、31 平均律的某些音級）會遇到它。'},
+ {name:'大裂音差',en:'Diaschisma',ratio:[2048,2025],
+  explain:'協和音差與裂音差之差（約 19.55 音分）；純律中兩個大三度加一個小三度與八度之間的落差即與此有關。'}
+];
+var SYSTEMS={
+ '12':{label:'12 平均律',edo:12,desc:'12-EDO：八度等分 12 份，每半音 100 音分。五度近乎完美，大三度偏高 13.69 音分。'},
+ '19':{label:'19 平均律',edo:19,desc:'19-EDO：每步約 63.16 音分。接近中全音律：小三度 5 步 ≈ 315.79 音分幾乎完美，大三度 6 步 ≈ 378.95 音分偏低，五度偏低約 7.22 音分。'},
+ '22':{label:'22 平均律',edo:22,desc:'22-EDO：每步約 54.55 音分。五度偏高約 7.14 音分（超畢氏色彩），大三度 7 步 ≈ 381.82 音分。'},
+ '31':{label:'31 平均律',edo:31,desc:'31-EDO：每步約 38.71 音分。惠更斯推廣的中全音律近似：大三度 10 步 ≈ 387.10 音分（偏差僅 +0.78），五度 18 步 ≈ 696.77 音分。'},
+ 'ji-major':{label:'純律大調',edo:0,desc:'純律（5-limit）大調音階：音級皆為整數比，和聲純淨但無法自由轉調。'},
+ 'ji-chromatic':{label:'純律半音階',edo:0,desc:'純律半音階（5-limit 常用比值）：注意小二度 16/15（111.73 音分）與 12 平均律半音的差異。'}
+};
+function scaleDegrees(system){
+  var sys=SYSTEMS[system];
+  if(sys.edo){
+    var majorSteps={};
+    JI_MAJOR.forEach(function(d){majorSteps[bestApprox(sys.edo,d.ratio[0],d.ratio[1]).steps]=d.name;});
+    var out=[];
+    for(var k=0;k<=sys.edo;k++){
+      var c=edoCents(sys.edo,k);
+      out.push({label:'第 '+k+' 步',step:k,cents:c,ratio:ratioFromCents(c),
+        ratioText:ratioFromCents(c).toFixed(4),isMajor:!!majorSteps[k],
+        dev12:c-Math.round(c/100)*100});
+    }
+    return out;
+  }
+  var list=system==='ji-major'?JI_MAJOR:JI_CHROMATIC;
+  return list.map(function(d){
+    var c=cents(d.ratio[0]/d.ratio[1]);
+    return {label:d.name+' '+d.ratio[0]+'/'+d.ratio[1],cents:c,ratio:d.ratio[0]/d.ratio[1],
+      ratioText:d.ratio[0]+'/'+d.ratio[1],isMajor:system==='ji-major',
+      dev12:c-Math.round(c/100)*100};
+  });
+}
+function majorScaleErrors(edo){
+  return JI_MAJOR.slice(1,7).map(function(d){
+    var a=bestApprox(edo,d.ratio[0],d.ratio[1]);
+    return {name:d.name,steps:a.steps,cents:a.cents,error:a.error};
+  });
+}
+
+/* ---------- audio ---------- */
+var audioCtx=null;
+function ensureAudio(){
+  if(audioCtx)return audioCtx;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  try{audioCtx=new AC();}catch(e){return null;}
+  return audioCtx;
+}
+function playFreq(freq,when,dur,vol){
+  var ctx=ensureAudio();
+  if(!ctx){document.getElementById('audioMsg').textContent='此瀏覽器不支援 WebAudio，無法播放（計算顯示不受影響）。';return false;}
+  if(ctx.resume)ctx.resume();
+  document.getElementById('audioMsg').textContent='';
+  var t=when||ctx.currentTime+0.04,d=dur||1.6;
+  [[freq,vol||0.18,'sine'],[freq*2,(vol||0.18)*0.25,'sine'],[freq*3,(vol||0.18)*0.08,'triangle']].forEach(function(p){
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=p[2];o.frequency.value=p[0];
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p[1],t+0.02);
+    g.gain.setValueAtTime(p[1],t+Math.max(0.03,d-0.15));
+    g.gain.linearRampToValueAtTime(0,t+d);
+    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+0.05);
+  });
+  return true;
+}
+function playCents(c,dur){return playFreq(freqForCents(state.baseFreq,c),null,dur);}
+
+/* ---------- UI ---------- */
+var state={system:'31',baseFreq:261.63,interval:6}; /* 完全五度 */
+function el(id){return document.getElementById(id);}
+function fmt(x,d){return x.toFixed(d===undefined?2:d);}
+function signed(x){return (x>=0?'+':'')+fmt(x);}
+function render(){
+  var sysRow=el('systems');sysRow.innerHTML='';
+  Object.keys(SYSTEMS).forEach(function(k){
+    var b=document.createElement('button');b.textContent=SYSTEMS[k].label;
+    if(state.system===k)b.className='on';
+    b.addEventListener('click',function(){state.system=k;render();});
+    sysRow.appendChild(b);
+  });
+  el('sysDesc').textContent=SYSTEMS[state.system].desc+'（金框＝最接近純律大調音級的步數）';
+  el('baseVal').textContent=fmt(state.baseFreq)+' Hz'+(Math.abs(state.baseFreq-261.63)<0.5?'（約 C4）':Math.abs(state.baseFreq-440)<0.5?'（A4）':'');
+  var degs=scaleDegrees(state.system);
+  el('degGrid').innerHTML=degs.map(function(d,i){
+    return '<button class="degbtn'+(d.isMajor?' major':'')+'" data-i="'+i+'"><b>'+d.label+'</b>'+fmt(d.cents,1)+' 音分<br>'+fmt(freqForCents(state.baseFreq,d.cents),1)+' Hz</button>';
+  }).join('');
+  Array.prototype.forEach.call(el('degGrid').querySelectorAll('.degbtn'),function(btn){
+    btn.addEventListener('click',function(){
+      var d=degs[+btn.getAttribute('data-i')];
+      playCents(d.cents,1.8);
+      btn.classList.add('playing');setTimeout(function(){btn.classList.remove('playing');},500);
+    });
+  });
+  el('degBody').innerHTML=degs.map(function(d){
+    return '<tr><td>'+d.label+'</td><td>'+fmt(d.cents)+'</td><td>'+d.ratioText+'</td><td>'+
+      fmt(freqForCents(state.baseFreq,d.cents))+'</td><td>'+signed(d.dev12)+' 音分</td></tr>';
+  }).join('');
+  /* interval comparison */
+  var ivRow=el('intervals');ivRow.innerHTML='';
+  JI_INTERVALS.forEach(function(iv,i){
+    var b=document.createElement('button');b.textContent=iv.name+' '+iv.ratio[0]+'/'+iv.ratio[1];
+    if(state.interval===i)b.className='on';
+    b.addEventListener('click',function(){state.interval=i;render();});
+    ivRow.appendChild(b);
+  });
+  var iv=JI_INTERVALS[state.interval],target=cents(iv.ratio[0]/iv.ratio[1]);
+  var rows=[{label:'純律 '+iv.ratio[0]+'/'+iv.ratio[1],steps:'—',cents:target,error:0,playCents:target}];
+  [12,19,22,31].forEach(function(edo){
+    var a=bestApprox(edo,iv.ratio[0],iv.ratio[1]);
+    rows.push({label:edo+' 平均律',steps:a.steps+' 步',cents:a.cents,error:a.error,playCents:a.cents});
+  });
+  el('cmpBody').innerHTML=rows.map(function(r,i){
+    var pct=Math.min(50,Math.abs(r.error)/25*50);
+    var fill=r.error>=0?('left:50%;width:'+pct+'%'):('left:'+(50-pct)+'%;width:'+pct+'%');
+    return '<tr><td>'+r.label+'</td><td>'+r.steps+'</td><td>'+fmt(r.cents)+'</td><td>'+signed(r.error)+'</td>'+
+      '<td><div class="errbar"><div class="zero"></div><div class="fill'+(r.error<0?' neg':'')+'" style="'+fill+'"></div></div></td>'+
+      '<td><button data-play="'+i+'">聆聽</button>'+(i>0?' <button data-both="'+i+'">同時（拍頻）</button>':'')+'</td></tr>';
+  }).join('');
+  Array.prototype.forEach.call(el('cmpBody').querySelectorAll('[data-play]'),function(b){
+    b.addEventListener('click',function(){
+      var r=rows[+b.getAttribute('data-play')],ctx=ensureAudio();
+      if(!ctx){playFreq(0);return;}
+      var t=ctx.currentTime+0.05;
+      playFreq(state.baseFreq,t,1.1,0.16);
+      playFreq(freqForCents(state.baseFreq,r.playCents),t+0.55,1.4,0.16);
+    });
+  });
+  Array.prototype.forEach.call(el('cmpBody').querySelectorAll('[data-both]'),function(b){
+    b.addEventListener('click',function(){
+      var r=rows[+b.getAttribute('data-both')],ctx=ensureAudio();
+      if(!ctx){playFreq(0);return;}
+      var t=ctx.currentTime+0.05;
+      playFreq(freqForCents(state.baseFreq,target),t,2.8,0.15);
+      playFreq(freqForCents(state.baseFreq,r.playCents),t,2.8,0.15);
+    });
+  });
+  /* chart */
+  el('chart').innerHTML=[12,19,22,31].map(function(edo){
+    var errs=majorScaleErrors(edo);
+    return '<div class="chartrow"><div class="ct">'+edo+' 平均律（每步 '+fmt(edoStep(edo))+' 音分）</div><div class="bars">'+
+      errs.map(function(e){
+        var h=Math.min(36,Math.abs(e.error)/20*36);
+        var style=e.error>=0?('bottom:50%;height:'+h+'px'):('top:50%;height:'+h+'px');
+        return '<div class="barcol"><div class="track"><div class="zero"></div><div class="bar'+(e.error<0?' neg':'')+'" style="'+style+'"></div></div>'+
+          e.name.split(' ')[1]+'<br>'+signed(e.error)+'</div>';
+      }).join('')+'</div></div>';
+  }).join('');
+  /* commas */
+  el('commaCards').innerHTML=COMMAS.map(function(c,i){
+    var cc=cents(c.ratio[0]/c.ratio[1]);
+    return '<div class="card"><h3>'+c.name+' <span style="color:var(--muted);font-size:.8rem">'+c.en+'</span></h3>'+
+      '<div class="big">'+fmt(cc)+' 音分</div><div>頻率比 '+c.ratio[0]+' / '+c.ratio[1]+'</div>'+
+      '<p>'+c.explain+'</p><button data-comma="'+i+'">▶ 聆聽此音差</button></div>';
+  }).join('');
+  Array.prototype.forEach.call(el('commaCards').querySelectorAll('[data-comma]'),function(b){
+    b.addEventListener('click',function(){
+      var c=COMMAS[+b.getAttribute('data-comma')],ctx=ensureAudio();
+      if(!ctx){playFreq(0);return;}
+      var t=ctx.currentTime+0.05;
+      playFreq(state.baseFreq*2,t,1.2,0.16);
+      playFreq(state.baseFreq*2*c.ratio[0]/c.ratio[1],t+0.7,1.6,0.16);
+    });
+  });
+  state._degs=degs;
+}
+el('baseFreq').addEventListener('input',function(){state.baseFreq=+this.value;render();});
+el('playScale').addEventListener('click',function(){
+  var ctx=ensureAudio();
+  if(!ctx){playFreq(0);return;}
+  var degs=state._degs,t0=ctx.currentTime+0.06,step=degs.length>20?0.22:0.38;
+  degs.forEach(function(d,i){playFreq(freqForCents(state.baseFreq,d.cents),t0+i*step,step+0.5,0.16);});
+});
+el('playJI').addEventListener('click',function(){
+  var iv=JI_INTERVALS[state.interval],ctx=ensureAudio();
+  if(!ctx){playFreq(0);return;}
+  var t=ctx.currentTime+0.05;
+  playFreq(state.baseFreq,t,1.1,0.16);
+  playFreq(state.baseFreq*iv.ratio[0]/iv.ratio[1],t+0.55,1.4,0.16);
+});
+render();
+
+window.__app={cents:cents,ratioFromCents:ratioFromCents,edoStep:edoStep,edoCents:edoCents,
+  freqForCents:freqForCents,bestApprox:bestApprox,scaleDegrees:scaleDegrees,
+  majorScaleErrors:majorScaleErrors,JI_INTERVALS:JI_INTERVALS,JI_MAJOR:JI_MAJOR,
+  COMMAS:COMMAS,SYSTEMS:SYSTEMS,state:state,render:render,playCents:playCents};
+})();
+</script>
+</body>
+</html>
+</atem:parameter>
+</atem:invoke>
+</atem:function_calls>
